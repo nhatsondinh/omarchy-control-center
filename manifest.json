@@ -1,0 +1,21 @@
+{
+    "schemaVersion": 1,
+    "id": "io.github.nhatsondinh.control-center",
+    "name": "Control Center",
+    "version": "1.0.0",
+    "author": "nhatsondinh",
+    "description": "A compact quick-settings panel for Omarchy: Wi-Fi, Bluetooth, volume, brightness, battery and power profiles in one place.",
+    "kinds": [
+        "bar-widget"
+    ],
+    "entryPoints": {
+        "barWidget": "BarWidget.qml"
+    },
+    "barWidget": {
+        "displayName": "Control Center",
+        "description": "Wi-Fi, Bluetooth, volume, brightness, battery and power profiles in one panel",
+        "category": "System",
+        "allowMultiple": false
+    },
+    "license": "MIT"
+}
