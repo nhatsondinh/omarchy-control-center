@@ -50,9 +50,9 @@ Panel {
   readonly property real volume: hasAudio ? sink.audio.volume : 0
   readonly property bool muted: hasAudio ? sink.audio.muted : false
 
-  readonly property var nightlightService: bar && bar.shell
-    ? bar.shell.firstPartyServiceFor("omarchy.nightlight") : null
-  readonly property bool nightlightOn: nightlightService ? nightlightService.enabled : false
+  // Night light state is read/written via hyprctl (see refreshStates/toggleNightlight).
+  // Third-party plugins cannot access the built-in nightlight service on 4.6+.
+  property bool nightlightOn: false
 
   // ---- Power profile -------------------------------------------------------
   property var profiles: []
@@ -114,6 +114,7 @@ Panel {
   function refreshStates() {
     if (!dndProc.running) dndProc.running = true
     if (!awakeProc.running) awakeProc.running = true
+    if (!nightlightProc.running) nightlightProc.running = true
     if (!brightnessProc.running) brightnessProc.running = true
   }
 
@@ -127,6 +128,21 @@ Panel {
     id: awakeProc
     command: ["test", "-f", root.awakePath]
     onExited: function(code) { root.stayAwake = code === 0 }
+  }
+
+  Process {
+    id: nightlightProc
+    command: ["bash", "-lc", "omarchy-toggle-nightlight --status 2>/dev/null || true"]
+    stdout: StdioCollector {
+      onStreamFinished: {
+        try {
+          var data = JSON.parse((this.text || "").trim())
+          root.nightlightOn = data.enabled === true
+        } catch (e) {
+          // keep last known state on parse failure
+        }
+      }
+    }
   }
 
   Process {
@@ -313,7 +329,9 @@ Panel {
   }
 
   function toggleNightlight() {
-    if (nightlightService) nightlightService.setNightlight(!root.nightlightOn)
+    root.nightlightOn = !root.nightlightOn
+    Quickshell.execDetached(["omarchy-toggle-nightlight"])
+    refreshTimer.restart()
   }
 
   function toggleDnd() {

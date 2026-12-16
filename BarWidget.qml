@@ -6,6 +6,7 @@ import Quickshell.Bluetooth
 import Quickshell.Services.UPower
 import Quickshell.Services.Pipewire
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "StatusModel.js" as StatusModel
 
@@ -126,7 +127,7 @@ BarWidget {
     id: button
     anchors.fill: parent
     // Low battery paints the ring, shell and number in the theme's red.
-    property color statusColor: root.lowBattery ? Color.urgent : foreground
+    property color statusColor: root.lowBattery ? Commons.Color.urgent : foreground
     bar: root.bar
     text: ""
     labelVisible: false
