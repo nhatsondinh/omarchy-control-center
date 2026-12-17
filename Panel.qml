@@ -46,6 +46,15 @@ Panel {
   readonly property bool bluetoothOn: !!(adapter && adapter.enabled)
 
   readonly property var sink: Pipewire.defaultAudioSink
+  readonly property var audioOutputs: {
+    var nodes = Pipewire.nodes.values
+    var outputs = []
+    for (var i = 0; i < nodes.length; i++) {
+      var node = nodes[i]
+      if (node && node.isSink && !node.isStream && node.audio) outputs.push(node)
+    }
+    return outputs
+  }
   readonly property bool hasAudio: !!(sink && sink.audio)
   readonly property real volume: hasAudio ? sink.audio.volume : 0
   readonly property bool muted: hasAudio ? sink.audio.muted : false
@@ -361,6 +370,10 @@ Panel {
     if (root.hasAudio) root.sink.audio.muted = !root.sink.audio.muted
   }
 
+  function selectAudioOutput(node) {
+    if (node && node.isSink && !node.isStream) Pipewire.preferredDefaultAudioSink = node
+  }
+
   function setBrightness(value) {
     var percent = Math.max(0, Math.min(100, Math.round(value)))
     root.brightnessPercent = percent
@@ -661,6 +674,44 @@ Panel {
             step: 0.01
             value: root.volume
             onMoved: function(value) { root.setVolume(value) }
+          }
+        }
+
+        Column {
+          width: parent.width
+          spacing: Style.space(5)
+
+          Text {
+            textFormat: Text.PlainText
+            text: "Audio output"
+            color: Qt.darker(root.fg, 1.4)
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.caption
+          }
+
+          Repeater {
+            model: root.audioOutputs
+
+            Button {
+              required property var modelData
+              width: parent.width
+              bordered: true
+              selected: root.sink === modelData
+              iconText: selected ? "󰄬" : "󰓃"
+              text: String(modelData.description || modelData.nickname || modelData.name || "Audio output")
+              foreground: root.fg
+              fontFamily: root.fontFamily
+              onClicked: root.selectAudioOutput(modelData)
+            }
+          }
+
+          Text {
+            visible: root.audioOutputs.length === 0
+            textFormat: Text.PlainText
+            text: "No audio outputs available"
+            color: Qt.darker(root.fg, 1.5)
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.caption
           }
         }
 
