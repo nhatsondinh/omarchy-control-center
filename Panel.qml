@@ -47,7 +47,7 @@ Panel {
 
   readonly property var sink: Pipewire.defaultAudioSink
   readonly property var audioOutputs: {
-    var nodes = Pipewire.nodes.values
+    var nodes = Pipewire.nodes ? Pipewire.nodes.values : []
     var outputs = []
     for (var i = 0; i < nodes.length; i++) {
       var node = nodes[i]
@@ -79,6 +79,7 @@ Panel {
 
   // ---- Page state: main | wifi | bluetooth --------------------------------
   property string page: "main"
+  property bool audioOutputPickerOpen: false
   property var wifiRows: []
   property string passwordSsid: ""
   property string passwordText: ""
@@ -371,7 +372,10 @@ Panel {
   }
 
   function selectAudioOutput(node) {
-    if (node && node.isSink && !node.isStream) Pipewire.preferredDefaultAudioSink = node
+    if (node && node.isSink && !node.isStream) {
+      Pipewire.preferredDefaultAudioSink = node
+      root.audioOutputPickerOpen = false
+    }
   }
 
   function setBrightness(value) {
@@ -662,11 +666,25 @@ Panel {
             text: ""
             foreground: root.fg
             fontFamily: root.fontFamily
+            tooltipText: root.sink ? String(root.sink.description || root.sink.nickname || root.sink.name || "Audio output") : "Audio output"
             onClicked: root.toggleMute()
           }
 
+          Button {
+            width: Style.space(22)
+            anchors.verticalCenter: parent.verticalCenter
+            iconText: root.audioOutputPickerOpen ? "󰅃" : "󰅀"
+            iconSize: Style.font.caption
+            text: ""
+            foreground: root.fg
+            fontFamily: root.fontFamily
+            tooltipText: "Choose audio output"
+            selected: root.audioOutputPickerOpen
+            onClicked: root.audioOutputPickerOpen = !root.audioOutputPickerOpen
+          }
+
           PanelSlider {
-            width: parent.width - parent.spacing - Style.space(34)
+            width: parent.width - parent.spacing * 2 - Style.space(56)
             anchors.verticalCenter: parent.verticalCenter
             bar: root.bar
             minimum: 0
@@ -679,15 +697,8 @@ Panel {
 
         Column {
           width: parent.width
-          spacing: Style.space(5)
-
-          Text {
-            textFormat: Text.PlainText
-            text: "Audio output"
-            color: Qt.darker(root.fg, 1.4)
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.caption
-          }
+          spacing: Style.space(4)
+          visible: root.audioOutputPickerOpen
 
           Repeater {
             model: root.audioOutputs
